@@ -185,8 +185,9 @@ Constraints FragPipe enforces:
 - DIA-Umpire writes `<run>_Q1`, `_Q2` and `_Q3` (`.mzML` and `.mgf`) beside its input before
   moving them into the workdir, and FragPipe loads leftover copies like any run. `make_manifest.py`
   skips them on a walk when their run is in the same folder; `fragpipe_run.py` refuses one listed
-  with its run or typed DIA. From 25.0, DIA-Umpire leaves `.d` runs to diaTracer, so
-  `Nonspecific-HLA_DIA-EmpLib` (DIA-Umpire on) takes Thermo, Sciex and diaPASEF DIA runs.
+  with its run or typed DIA. From 25.0, DIA-Umpire leaves `.d` runs to diaTracer, so turning it
+  on, as `Nonspecific-HLA_DIA` asks for wide-window Thermo or Sciex DIA, leaves diaPASEF runs to
+  diaTracer in the same workflow.
 - Two inputs in one folder that differ only in extension (`ctrl_1.raw` and `ctrl_1.mzML`, or a
   `_Q1.mgf` and `_Q1.mzML`) pass FragPipe's name check, but MSFragger writes one `.pepXML` for
   both, so one search overwrites the other. The builder and `fragpipe_run.py` refuse them; keep
@@ -241,11 +242,12 @@ hand when the user names a workflow or brings their own. Common starting points:
 | TMT | `TMT10`, `TMT16`, `TMT18-Astral`, `TMT10-MS3`, `TMT10-phospho` |
 | iTRAQ | `iTRAQ4` |
 | SILAC | `SILAC3` |
-| DIA (empirical library → DIA-NN quant) | `DIA-EmpLib`, also for diaPASEF (24.1: `DIA_SpecLib_Quant`, `..._diaPASEF`) |
+| DIA, predicted library (FragCast → FragDIA) | `DIA-PredLib` (tryptic, no MSFragger search), `DIA-ScreenedPredLib` (large search spaces); 25.0 only |
+| DIA, empirical library (FragDIA quant; DIA-NN in 24.1) | `DIA-EmpLib`, also for diaPASEF (24.1: `DIA_SpecLib_Quant`, `..._diaPASEF`) |
 | DIA-Umpire pseudo-DDA | `DIA_DIA-Umpire_SpecLib_Quant` (24.1 only) |
 | Open / PTM discovery | `Open`, `Open-quickscan`, `Mass-Offset-CommonPTMs` |
 | Glyco | `glyco-N-HCD`, `glyco-O-Pair`, … |
-| Immunopeptidomics | `Nonspecific-HLA*` |
+| Immunopeptidomics | `Nonspecific-HLA*` (DIA in 25.0: `Nonspecific-HLA_DIA`; 25.0's `Nonspecific-HLA` and `Nonspecific-HLA_DIA` search class I lengths, 7-15) |
 
 ## Batch jobs
 

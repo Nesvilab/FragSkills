@@ -1046,24 +1046,67 @@ def test_workflow_tree() -> None:
     check("the nearest workflow keeps the TMT reagent (TMTpro-16 is never sent to TMT10)",
           res.rejected and res.rejected[0]["nearest"]["workflow"] == "TMT16",
           str(res.rejected))
-    res = wt.resolve(tree, {"analysis": "standard", "acquisition": "DIA",
-                            "dia_format": "thermo_sciex", "search": "closed",
-                            "quant": "LFQ", "ptm": "none"})
-    check("a single possible answer is implied, not asked",
+    dia = {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex",
+           "search": "closed", "quant": "LFQ", "ptm": "none"}
+    res = wt.resolve(wt.for_version(full, "24.1"), dia)
+    check("a single possible answer is implied, not asked (24.1 builds DIA libraries one way)",
           res.sources.get("dia_library") == wt.SOURCE_IMPLIED
-          and res.route and res.route["workflow"] == "DIA-EmpLib",
+          and res.route and res.route["workflow"] == "DIA_SpecLib_Quant",
           str(res.sources))
+    res = wt.resolve(tree, dia)
+    library = next((q for q in res.open if q["id"] == "dia_library"), {})
+    check("25.0 asks how the DIA library is built: predicted, screened or empirical",
+          [q["id"] for q in res.open] == ["dia_library"]
+          and [a["value"] for a in library.get("answers", [])]
+          == ["predicted", "screened", "empirical"], str(res.open)[:300])
+    picks = {lib: (wt.resolve(tree, dict(dia, dia_library=lib)).route or {}).get("workflow")
+             for lib in ("predicted", "screened", "empirical")}
+    check("... each answer picks its workflow",
+          picks == {"predicted": "DIA-PredLib", "screened": "DIA-ScreenedPredLib",
+                    "empirical": "DIA-EmpLib"}, str(picks))
+    res = wt.resolve(tree, dict(dia, ptm="phospho"))
+    check("... and a PTM enrichment, which only EmpLib serves, implies the empirical library",
+          res.sources.get("dia_library") == wt.SOURCE_IMPLIED
+          and res.route and res.route["workflow"] == "DIA-EmpLib_Phospho", str(res.sources))
     picks = []
     for version in ("24.1", "25.0"):
         for fmt in ("thermo_sciex", "diapasef"):
-            route = wt.resolve(wt.for_version(full, version), {
-                "analysis": "standard", "acquisition": "DIA", "dia_format": fmt,
-                "search": "closed", "quant": "LFQ", "ptm": "none"}).route
+            route = wt.resolve(wt.for_version(full, version), dict(
+                dia, dia_format=fmt, dia_library="empirical")).route
             picks.append(route and route["workflow"])
     check("24.1 picks its diaPASEF workflow for diaPASEF; 25.0, which runs diaTracer on "
           "every .d typed DIA, picks DIA-EmpLib for both",
           picks == ["DIA_SpecLib_Quant", "DIA_SpecLib_Quant_diaPASEF", "DIA-EmpLib",
                     "DIA-EmpLib"], str(picks))
+    hla = {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex",
+           "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none"}
+    res = wt.resolve(tree, hla)
+    asked = {q["id"]: q for q in res.open}
+    check("25.0 HLA DIA asks the cysteine alkylation and the DIA window, with one answer each",
+          list(asked) == ["hla_alkylated", "dia_astral"]
+          and all([a["value"] for a in q["answers"]] == [v] for q, v in
+                  ((asked["hla_alkylated"], "no"), (asked["dia_astral"], "yes"))),
+          str(res.open)[:400])
+    unavailable = [(q["id"], u["value"], u["nearest"]["workflow"])
+                   for q in res.open for u in q["unavailable"]]
+    check("... the answers 25.0 ships no workflow for are listed with the nearest workflow",
+          unavailable == [("hla_alkylated", "yes", "Nonspecific-HLA_DIA"),
+                          ("dia_astral", "no", "Nonspecific-HLA_DIA")], str(unavailable))
+    res = wt.resolve(tree, dict(hla, hla_alkylated="no", dia_astral="yes"))
+    check("... and confirming them picks Nonspecific-HLA_DIA, its screened predicted library "
+          "implied", res.route and res.route["workflow"] == "Nonspecific-HLA_DIA"
+          and res.sources.get("dia_library") == wt.SOURCE_IMPLIED, str(res.sources))
+    res = wt.resolve(tree, dict(hla, dia_format="diapasef", hla_alkylated="no"))
+    check("... diaPASEF skips the DIA window question",
+          res.route and res.route["workflow"] == "Nonspecific-HLA_DIA"
+          and "dia_astral" not in res.settled, str(res.settled))
+    res = wt.resolve(wt.for_version(full, "24.1"), {
+        "analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla",
+        "quant": "none", "ptm": "none", "hla_alkylated": "yes"})
+    check("24.1 keeps Nonspecific-HLA-C57 for alkylated HLA samples; 25.0 dropped it",
+          res.route and res.route["workflow"] == "Nonspecific-HLA-C57"
+          and "Nonspecific-HLA-C57" not in [r["workflow"] for r in tree["routes"]],
+          str(res.route))
     offered = {v: {a["value"] for a in wt.for_version(full, v)["_questions"]["specialised"]
                    ["answers"]} for v in ("24.1", "25.0")}
     check("each version offers only the specialised workflows it ships",

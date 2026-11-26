@@ -18,9 +18,10 @@ named in its ``when`` is settled to one of the listed values.  An active
 question offers only the answers some route still accepts; the others are
 reported as unavailable, naming the nearest shipped workflow.  A question with
 a single possible answer is settled as "implied" and never asked, unless it is
-marked ``always_ask``: those describe the samples or the instrument (PTM
-enrichment, the TMT reference, the DIA instrument), so the user confirms the one
-answer, or sees that theirs is unavailable and which workflow is nearest.
+marked ``always_ask``: those describe the samples or the acquisition (PTM
+enrichment, the TMT reference, the DIA instrument, and for HLA the cysteine
+alkylation and the DIA window), so the user confirms the one answer, or sees
+that theirs is unavailable and which workflow is nearest.
 
 Earlier questions win: an answer that conflicts with the ones before it is
 rejected, and its question stays open until the user answers it again, so

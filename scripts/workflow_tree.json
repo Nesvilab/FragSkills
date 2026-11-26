@@ -117,7 +117,7 @@
         {"value": "closed", "label": "Closed search (tryptic, listed modifications)"},
         {"value": "open", "label": "Open search (unknown mass shifts)"},
         {"value": "mass_offset", "label": "Mass-offset search for common PTMs"},
-        {"value": "nonspecific_hla", "label": "Nonspecific search for HLA (MHC) peptides"},
+        {"value": "nonspecific_hla", "label": "Nonspecific search for HLA (MHC) peptides (in 25.0, Nonspecific-HLA and Nonspecific-HLA_DIA search class I lengths, 7-15)"},
         {"value": "peptidome", "label": "Nonspecific search for endogenous peptides (plasma, CSF)"}
       ]
     },
@@ -127,7 +127,7 @@
       "when": {"analysis": ["standard", "glyco"]},
       "answers": [
         {"value": "none", "label": "No quantification, identification only"},
-        {"value": "LFQ", "label": "Label-free (IonQuant for DDA, DIA-NN for DIA)"},
+        {"value": "LFQ", "label": "Label-free (IonQuant for DDA; FragDIA for DIA, mostly DIA-NN in FragPipe 24.1)"},
         {"value": "TMT", "label": "TMT or TMTpro"},
         {"value": "iTRAQ", "label": "iTRAQ 4-plex"},
         {"value": "SILAC", "label": "SILAC (light, medium, heavy)"}
@@ -208,6 +208,7 @@
     },
     {
       "id": "hla_alkylated",
+      "always_ask": true,
       "text": "Were cysteines alkylated (iodoacetamide)?",
       "when": {"search": ["nonspecific_hla"]},
       "answers": [
@@ -217,11 +218,12 @@
     },
     {
       "id": "dia_astral",
-      "text": "Narrow-window Orbitrap Astral DIA?",
+      "always_ask": true,
+      "text": "Narrow-window DIA (such as Orbitrap Astral)?",
       "when": {"search": ["nonspecific_hla"], "dia_format": ["thermo_sciex"]},
       "answers": [
-        {"value": "yes", "label": "Yes, Astral narrow-window DIA"},
-        {"value": "no", "label": "No (DIA-Umpire pseudo-MS/MS)"}
+        {"value": "yes", "label": "Yes, narrow-window DIA, searched directly"},
+        {"value": "no", "label": "No, wide-window DIA (DIA-Umpire pseudo-MS/MS)"}
       ]
     },
     {
@@ -238,7 +240,9 @@
       "text": "How is the DIA spectral library built?",
       "when": {"acquisition": ["DIA"]},
       "answers": [
-        {"value": "empirical", "label": "Empirical: searched from these runs (DIA, and DDA or GPF-DIA library runs if any)"}
+        {"value": "predicted", "label": "Predicted (PredLib): FragCast predicts the whole FASTA, no MSFragger search; FragPipe's choice for tryptic DIA", "versions": ["25.0"]},
+        {"value": "screened", "label": "Screened predicted (Screened PredLib): FragCast, fine-tuned on these runs, predicts only MSFragger's candidates; for large search spaces", "versions": ["25.0"]},
+        {"value": "empirical", "label": "Empirical (EmpLib): searched from these runs (DIA, and DDA or GPF-DIA library runs if any)"}
       ]
     }
   ],
@@ -285,6 +289,7 @@
     "wwa": {"allowed": ["DDA+"], "default": "DDA+"},
     "dia": {"allowed": ["DIA", "DIA-Quant", "DIA-Lib", "GPF-DIA", "DDA"], "default": "DIA"},
     "dia_quant": {"allowed": ["DIA-Quant", "DIA", "DIA-Lib", "DDA"], "default": "DIA-Quant"},
+    "dia_predicted": {"allowed": ["DIA", "DIA-Quant", "DIA-Lib"], "default": "DIA"},
     "stellar_dda": {"allowed": ["DDA", "GPF-DIA"], "default": "DDA"},
     "stellar_gpf": {"allowed": ["GPF-DIA", "DDA"], "default": "GPF-DIA"}
   },
@@ -336,15 +341,16 @@
     {"workflow": "DIA-EmpLib_Phospho", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "closed", "quant": "LFQ", "ptm": "phospho", "dia_library": "empirical"}},
     {"workflow": "DIA-EmpLib_Ubiq", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "closed", "quant": "LFQ", "ptm": "ubiquitin", "dia_library": "empirical"}},
     {"workflow": "DIAplex-EmpLib", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "closed", "quant": "SILAC", "ptm": "none", "dia_library": "empirical"}},
-    {"workflow": "Nonspecific-HLA", "data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "none", "ptm": "none", "hla_alkylated": "no"}},
-    {"workflow": "Nonspecific-HLA-C57", "data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "none", "ptm": "none", "hla_alkylated": "yes"}},
+    {"workflow": "DIA-PredLib", "versions": ["25.0"], "data": "dia_predicted", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "closed", "quant": "LFQ", "ptm": "none", "dia_library": "predicted"}},
+    {"workflow": "DIA-ScreenedPredLib", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "closed", "quant": "LFQ", "ptm": "none", "dia_library": "screened"}},
+    {"workflow": "Nonspecific-HLA","data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "none", "ptm": "none", "hla_alkylated": "no"}},
+    {"workflow": "Nonspecific-HLA-C57", "versions": ["24.1"], "data": "dda","answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "none", "ptm": "none", "hla_alkylated": "yes"}},
     {"workflow": "Nonspecific-HLA-phospho", "data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "none", "ptm": "phospho", "hla_alkylated": "no"}},
     {"workflow": "Nonspecific-HLA-TMT10", "data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "nonspecific_hla", "quant": "TMT", "tmt_plex": ["6", "10", "11"], "tmt_ms_level": "MS2", "tmt_reference": "virtual", "ptm": "none", "hla_alkylated": "no"}},
     {"workflow": "Nonspecific-HLA-DIA", "versions": ["24.1"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex", "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_astral": "no", "dia_library": "empirical"}},
     {"workflow": "Nonspecific-HLA-DIA-Astral", "versions": ["24.1"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex", "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_astral": "yes", "dia_library": "empirical"}},
     {"workflow": "Nonspecific-HLA-diaPASEF", "versions": ["24.1"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": "diapasef", "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_library": "empirical"}},
-    {"workflow": "Nonspecific-HLA_DIA-EmpLib", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_astral": "no", "dia_library": "empirical"}},
-    {"workflow": "Nonspecific-HLA_DIA-Astral-EmpLib", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex", "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_astral": "yes", "dia_library": "empirical"}},
+    {"workflow": "Nonspecific-HLA_DIA", "versions": ["25.0"], "data": "dia", "answers": {"analysis": "standard", "acquisition": "DIA", "dia_format": ["thermo_sciex", "diapasef"], "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none", "hla_alkylated": "no", "dia_astral": "yes", "dia_library": "screened"}},
     {"workflow": "Nonspecific-peptidome", "data": "dda", "answers": {"analysis": "standard", "acquisition": "DDA", "search": "peptidome", "quant": "none"}},
 
 

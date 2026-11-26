@@ -83,9 +83,15 @@ picked by hand as in Step 2.
      questions per dialog. A question with more than 4 answers goes in a numbered list in your
      message instead. Name the `unavailable` answers in the question text with their nearest
      shipped workflow and how it differs (`nearest.differs`); never offer them. Mark the
-     `default`. The PTM enrichment, the TMT reference and the DIA instrument are asked even when
-     only one answer is shipped with the others: ask the user in your message to confirm that
-     answer, naming the unavailable ones, and send back what they say.
+     `default`. Some questions are asked even when only one answer is shipped with the others:
+     the PTM enrichment, the TMT reference, the DIA instrument and, for HLA, the cysteine
+     alkylation and the DIA window. Ask a question that comes with a single answer in your
+     message, not with AskUserQuestion: ask the user to confirm that answer, name the unavailable
+     ones, and send back what they say.
+   - On FragPipe 25.0, `Nonspecific-HLA` and `Nonspecific-HLA_DIA` search HLA class I lengths
+     (7-15), and `Nonspecific-HLA_DIA` searches Thermo and Sciex DIA directly, for narrow windows.
+     For HLA class II (FragPipe's notes say length 25) or wide-window DIA (DIA-Umpire on), pick the
+     workflow by hand (Step 2) and change those settings.
    - `path`: free text. The FASTA goes back as `--answer fasta=<path>` and must already contain
      decoys; the data folder goes back as `--data <folder>` (it replaces the folders given before).
    - `table`: the design or channel sheet, step 3.
@@ -177,7 +183,8 @@ python scripts/fragpipe_run.py \
 
 By hand, pick a workflow by matching the user's experiment: `LFQ-MBR` for label-free DDA, `TMT10`/`TMT16`
 for isobaric, `DIA-EmpLib` for DIA and diaPASEF (in 24.1, `DIA_SpecLib_Quant` and
-`DIA_SpecLib_Quant_diaPASEF`), `Open` for open/PTM discovery, `Basic-Search` for plain
+`DIA_SpecLib_Quant_diaPASEF`) or, in 25.0, `DIA-PredLib` for tryptic DIA searched against a
+FragCast-predicted library, `Open` for open/PTM discovery, `Basic-Search` for plain
 identification. Confirm the choice with the user when it is not obvious — a wrong workflow wastes
 hours. `--dry-run` makes FragPipe print its plan and stop; use it to validate configuration cheaply.
 

@@ -159,7 +159,9 @@ out the version makes every commit an update).
 - QC report counts match FragSummarizer 1.0.2; `references/plots.md` lists the deliberate
   differences.
 - The builder rebuilds all 77 shipped workflows key for key on 24.1-build61, and all 73 on FragPipe
-  develop (25.0), where the DIA workflows are renamed to `*-EmpLib`.
+  25.0-build9 and develop 35580ce7d, where the DIA workflows are renamed to `*-EmpLib` and the
+  FragCast predicted-library workflows `DIA-PredLib`, `DIA-ScreenedPredLib` and
+  `Nonspecific-HLA_DIA` join them.
 - Not yet covered: workflows beyond the shipped ones, glyco and open-search summaries, and DIA-NN
   `.speclib`/`.parquet` outputs (listed, not read).
 
