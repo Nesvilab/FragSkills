@@ -69,9 +69,10 @@ def rename_key(tree: dict, version: str, key: str) -> str:
 
 
 def rename_value(tree: dict, version: str, key: str, value: str) -> str:
-    """Translate the value of the 24.1 key *key* into the value *version* uses, for a key
-    whose values changed with its name: 24.1's ``fragdia.peptidoforms=false`` is 25.0's
-    ``fragdia.fdr-level=precursor``. Any other value is kept as it is."""
+    """Translate the value of the 24.1 key *key* into the value *version* uses, for a value
+    whose spelling changed, with the key's name or without: 24.1's
+    ``fragdia.peptidoforms=false`` is 25.0's ``fragdia.fdr-level=precursor``. Any other value
+    is kept as it is."""
     return tree["versions"][version].get("values", {}).get(key, {}).get(value, value)
 
 

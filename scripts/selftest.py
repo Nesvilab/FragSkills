@@ -15,6 +15,12 @@ run with no example at all.
 Give it one directory per analysis type -- DDA with named experiments, DDA with
 none, DIA, TMT, TMT with PTM enrichment -- to cover every output layout.
 
+The workflow builder checks also read the shipped workflows of each FragPipe 24.1
+and 25.0 install found (or ``--fragpipe-dir``).  ``FRAGSKILLS_FP25_WORKFLOWS``
+names FragPipe develop's ``workflows/`` folder, and ``FRAGSKILLS_FP241_WORKFLOWS``
+a 24.1-build61 one (``git archive 529e09196 workflows`` in a FragPipe checkout)
+when no 24.1 install is at hand; with both, the 24.1 -> 25.0 rename check runs.
+
 Exit code 0 = all checks passed.
 """
 
@@ -1118,12 +1124,22 @@ def test_workflow_tree() -> None:
           wt.supported_version(tree, "24.1-build61") == "24.1"
           and wt.supported_version(tree, "25.0-build3") == "25.0"
           and wt.supported_version(tree, "24.0") is None)
-    renames = tree["versions"]["25.0"]["renames"]
+    parts = ("renames", "values", "removed", "added", "changed")
+    check("each FragPipe version lists its renames, value maps, removals, additions and "
+          "value changes", all(all(isinstance(v.get(p), dict) for p in parts)
+                               for v in tree["versions"].values()))
+    table = tree["versions"]["25.0"]
+    renames, values = table["renames"], table["values"]
     check("the 25.0 rename table is one-to-one", len(set(renames.values())) == len(renames))
-    values = tree["versions"]["25.0"]["values"]
-    check("each 25.0 value map belongs to a renamed key and is one-to-one",
-          set(values) <= set(renames)
-          and all(len(set(m.values())) == len(m) for m in values.values()), str(values))
+    check("each 25.0 value map is one-to-one",
+          all(len(set(m.values())) == len(m) for m in values.values()), str(values))
+    clash = sorted((set(table["removed"]) & (set(renames) | set(values)))
+                   | (set(table["added"]) & (set(renames.values()) | set(table["changed"]))))
+    check("a removed 24.1 key is neither renamed nor value-mapped, and an added 25.0 key is "
+          "no rename target or value change", not clash, ", ".join(clash))
+    check("every removal, addition and value change says why",
+          all(isinstance(w, str) and w.strip() for p in ("removed", "added", "changed")
+              for w in table[p].values()))
     check("24.1's fragdia.peptidoforms is 25.0's fragdia.fdr-level, its values included",
           wt.rename_key(tree, "25.0", "fragdia.peptidoforms") == "fragdia.fdr-level"
           and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "false") == "precursor"
@@ -3330,8 +3346,9 @@ def test_rebuild_shipped(workflows_dir: str, version: str) -> None:
                    if f.endswith(".workflow"))
     routes = {r["workflow"]: r for r in
               wt.for_version(tree, wt.supported_version(tree, version))["routes"]}
-    check("every shipped workflow has a route", not set(names) - set(routes),
-          "no route: %s" % sorted(set(names) - set(routes)))
+    check("every shipped workflow has a route", bool(names) and not set(names) - set(routes),
+          "no route: %s" % sorted(set(names) - set(routes)) if names
+          else "no .workflow file in this folder")
     if set(routes) - set(names):
         print("  NOTE  not in this build, so the builder refuses them here: %s"
               % ", ".join(sorted(set(routes) - set(names))))
@@ -3403,26 +3420,50 @@ def test_rebuild_shipped(workflows_dir: str, version: str) -> None:
 
 
 def test_renames(dir_241: str, dir_250: str) -> None:
-    """The 24.1 -> 25.0 rename table accounts for every key difference."""
+    """The 24.1 -> 25.0 table accounts for every key difference, and lists nothing else."""
     import build_workflow as bw
     import workflow_tree as wt
     print("\n[19] workflow builder: 24.1 -> 25.0 key renames")
     tree = wt.load_tree()
+    table = tree["versions"]["25.0"]
+    renames, values = table["renames"], table["values"]
+    removed, added, changed = table["removed"], table["added"], table["changed"]
     common = sorted(set(os.listdir(dir_241)) & set(os.listdir(dir_250)))
     common = [f for f in common if f.endswith(".workflow")]
-    bad = []
+    bad, seen_old, seen_new, seen_values, differed = [], set(), set(), set(), set()
     for f in common:
         old = bw.read_properties(os.path.join(dir_241, f))
-        new = bw.read_properties(os.path.join(dir_250, f))
+        new = dict(bw.read_properties(os.path.join(dir_250, f)))
+        seen_old |= set(old)
+        seen_new |= set(new)
+        seen_values |= {(k, v) for k, v in old.items() if v in values.get(k, {})}
         mapped = {wt.rename_key(tree, "25.0", k): wt.rename_value(tree, "25.0", k, v)
-                  for k, v in old.items()}
+                  for k, v in old.items() if k not in removed}
         for d in (mapped, new):
             d.pop("workflow.saved-with-ver", None)
-        if mapped != dict(new):
-            keys = sorted(k for k in set(mapped) | set(new) if mapped.get(k) != new.get(k))
-            bad.append("%s: %s" % (f, keys[:4]))
-    check("renamed 24.1 workflows equal the 25.0 ones (%d compared)" % len(common),
+        for k in added:
+            new.pop(k, None)
+        diff = {k for k in set(mapped) | set(new) if mapped.get(k) != new.get(k)}
+        differed |= diff
+        if diff - set(changed):
+            bad.append("%s: %s" % (f, sorted(diff - set(changed))[:4]))
+    check("every 24.1 -> 25.0 key difference is a rename, a removal, an addition or a listed "
+          "value change (%d workflows compared)" % len(common),
           bool(common) and not bad, "; ".join(bad[:3]))
+    mapped_old = {wt.rename_key(tree, "25.0", k) for k in seen_old if k not in removed}
+    stale = (["rename %s" % k for k, v in renames.items()
+              if k not in seen_old or v not in seen_new]
+             # a map may list values no shipped workflow holds (fragdia.peptidoforms=true)
+             + ["value map %s" % k for k, m in values.items()
+                if not any((k, v) in seen_values for v in m)]
+             + ["removed %s" % k for k in removed if k not in seen_old or k in seen_new]
+             + ["added %s" % k for k in added if k not in seen_new or k in seen_old]
+             # a value change is a key both versions hold: one missing on a side is a
+             # removal, an addition or half of a missed rename, which differs everywhere
+             + ["changed %s" % k for k in changed
+                if k not in differed or k not in seen_new or k not in mapped_old])
+    check("... and every rename, value map, removal, addition and value change is still seen "
+          "in the shipped workflows", bool(common) and not stale, ", ".join(stale[:6]))
 
 
 def _builder_installs(explicit: list) -> list:
@@ -3486,15 +3527,25 @@ def main(argv=None) -> int:
               "(pass --fragpipe-dir)")
     for inst in installs:
         test_rebuild_shipped(inst["workflows_dir"], inst["version"])
+    # a FragPipe checkout's workflows/ stands in for an install: 25.0 from develop, and
+    # 24.1 from `git archive 529e09196 workflows` (24.1-build61) when no 24.1 install is here
+    old = os.environ.get("FRAGSKILLS_FP241_WORKFLOWS")
+    if old and os.path.isdir(old):
+        test_rebuild_shipped(old, "24.1-workflows")
+    elif old:
+        print("\n[18] SKIP  FRAGSKILLS_FP241_WORKFLOWS=%s is not a folder" % old)
+        old = None
     dev = os.environ.get("FRAGSKILLS_FP25_WORKFLOWS")
     if dev and os.path.isdir(dev):
         test_rebuild_shipped(dev, "25.0-develop")
-        v241 = [i for i in installs if (i.get("version") or "").startswith("24.1")]
+        v241 = [i["workflows_dir"] for i in installs
+                if (i.get("version") or "").startswith("24.1")] or ([old] if old else [])
         if v241:
-            test_renames(v241[0]["workflows_dir"], dev)
+            test_renames(v241[0], dev)
         else:
-            print("\n[19] SKIP  rename check: needs a FragPipe 24.1 install beside "
-                  "FRAGSKILLS_FP25_WORKFLOWS (pass --fragpipe-dir)")
+            print("\n[19] SKIP  rename check: needs a FragPipe 24.1 install (pass "
+                  "--fragpipe-dir) or FRAGSKILLS_FP241_WORKFLOWS beside "
+                  "FRAGSKILLS_FP25_WORKFLOWS")
     elif dev:
         print("\n[19] SKIP  25.0 checks: FRAGSKILLS_FP25_WORKFLOWS=%s is not a folder" % dev)
     else:
