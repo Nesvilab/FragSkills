@@ -1077,6 +1077,16 @@ def test_workflow_tree() -> None:
           and wt.supported_version(tree, "24.0") is None)
     renames = tree["versions"]["25.0"]["renames"]
     check("the 25.0 rename table is one-to-one", len(set(renames.values())) == len(renames))
+    values = tree["versions"]["25.0"]["values"]
+    check("each 25.0 value map belongs to a renamed key and is one-to-one",
+          set(values) <= set(renames)
+          and all(len(set(m.values())) == len(m) for m in values.values()), str(values))
+    check("24.1's fragdia.peptidoforms is 25.0's fragdia.fdr-level, its values included",
+          wt.rename_key(tree, "25.0", "fragdia.peptidoforms") == "fragdia.fdr-level"
+          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "false") == "precursor"
+          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "true") == "peptidoform"
+          and wt.rename_value(tree, "24.1", "fragdia.peptidoforms", "false") == "false"
+          and wt.rename_value(tree, "25.0", "fragdia.ms1-tol", "10") == "10")
 
 
 def test_properties_io() -> None:
@@ -3361,7 +3371,8 @@ def test_renames(dir_241: str, dir_250: str) -> None:
     for f in common:
         old = bw.read_properties(os.path.join(dir_241, f))
         new = bw.read_properties(os.path.join(dir_250, f))
-        mapped = {wt.rename_key(tree, "25.0", k): v for k, v in old.items()}
+        mapped = {wt.rename_key(tree, "25.0", k): wt.rename_value(tree, "25.0", k, v)
+                  for k, v in old.items()}
         for d in (mapped, new):
             d.pop("workflow.saved-with-ver", None)
         if mapped != dict(new):

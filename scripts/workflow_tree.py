@@ -67,6 +67,13 @@ def rename_key(tree: dict, version: str, key: str) -> str:
     return tree["versions"][version]["renames"].get(key, key)
 
 
+def rename_value(tree: dict, version: str, key: str, value: str) -> str:
+    """Translate the value of the 24.1 key *key* into the value *version* uses, for a key
+    whose values changed with its name: 24.1's ``fragdia.peptidoforms=false`` is 25.0's
+    ``fragdia.fdr-level=precursor``. Any other value is kept as it is."""
+    return tree["versions"][version].get("values", {}).get(key, {}).get(value, value)
+
+
 def for_version(tree: dict, version: str) -> dict:
     """*tree* as FragPipe *version* ('24.1', '25.0') ships it: only the routes and
     answers that list no ``versions``, or list this one."""

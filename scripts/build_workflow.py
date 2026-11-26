@@ -617,6 +617,7 @@ def evaluate(tree: dict, install: dict, plan: dict, workdir: str) -> dict:
     changes = []
     for key24, (value, source) in values.items():
         key = wt.rename_key(tree, supported, key24)
+        value = wt.rename_value(tree, supported, key24, value)
         if base.get(key) == value:
             continue
         why = next((s["why"] for s in tree["settings"] if s["key"] == key24), None) or \
