@@ -1140,10 +1140,10 @@ def test_workflow_tree() -> None:
     check("every removal, addition and value change says why",
           all(isinstance(w, str) and w.strip() for p in ("removed", "added", "changed")
               for w in table[p].values()))
-    check("24.1's fragdia.peptidoforms is 25.0's fragdia.fdr-level, its values included",
-          wt.rename_key(tree, "25.0", "fragdia.peptidoforms") == "fragdia.fdr-level"
-          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "false") == "precursor"
-          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "true") == "peptidoform"
+    check("24.1's fragdia.peptidoforms is 25.0's fragdia.fragment-shift-decoys, its values kept",
+          wt.rename_key(tree, "25.0", "fragdia.peptidoforms") == "fragdia.fragment-shift-decoys"
+          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "false") == "false"
+          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "true") == "true"
           and wt.rename_value(tree, "24.1", "fragdia.peptidoforms", "false") == "false"
           and wt.rename_value(tree, "25.0", "fragdia.ms1-tol", "10") == "10")
 
@@ -3453,7 +3453,7 @@ def test_renames(dir_241: str, dir_250: str) -> None:
     mapped_old = {wt.rename_key(tree, "25.0", k) for k in seen_old if k not in removed}
     stale = (["rename %s" % k for k, v in renames.items()
               if k not in seen_old or v not in seen_new]
-             # a map may list values no shipped workflow holds (fragdia.peptidoforms=true)
+             # a map may list values no shipped workflow holds
              + ["value map %s" % k for k, m in values.items()
                 if not any((k, v) in seen_values for v in m)]
              + ["removed %s" % k for k in removed if k not in seen_old or k in seen_new]
