@@ -104,6 +104,10 @@
         "msfragger.misc.fragger.adjust-offsets-for-fixed-mods": "MSFragger adjusts offset masses for fixed modifications",
         "msfragger.misc.fragger.precursor-mz-hi": "MSFragger precursor m/z range, high end (precursor_mz_range)",
         "msfragger.misc.fragger.precursor-mz-lo": "MSFragger precursor m/z range, low end (precursor_mz_range)",
+        "phi-report.ion-fdr": "Philosopher peptide ion FDR (--ion), formerly set in phi-report.filter",
+        "phi-report.pep-fdr": "Philosopher peptide FDR (--pep), formerly set in phi-report.filter",
+        "phi-report.prot-fdr": "Philosopher protein FDR (--prot), formerly set in phi-report.filter",
+        "phi-report.psm-fdr": "Philosopher PSM FDR (--psm), formerly set in phi-report.filter",
         "pred-spec-lib.cmd-opts": "FragCast library prediction command-line options",
         "pred-spec-lib.max-precursor-mz": "Predicted library precursor m/z range, high end",
         "pred-spec-lib.min-precursor-mz": "Predicted library precursor m/z range, low end",
@@ -147,6 +151,7 @@
         "msfragger.minimum_absolute_intensity": "Nonspecific-HLA saves 0.0 as 0",
         "msfragger.table.var-mods": "Nonspecific-HLA's variable modifications edited",
         "peptide-prophet.combine-pepxml": "Labile_phospho and Labile_ADP-ribosylation stop combining pepXML",
+        "phi-report.filter": "--psm, --ion, --pep and --prot move to phi-report.psm-fdr, ion-fdr, pep-fdr and prot-fdr; FragPipe ignores them here",
         "pred-spec-lib.output-format": "predicted libraries are written as parquet, not tsv",
         "ptmprophet-rs.cmdline": "PTMProphet-rs's command line drops --keep-old",
         "workflow.description": "workflow descriptions rewritten"

@@ -219,7 +219,8 @@ Keys worth knowing:
 | `percolator.run-percolator` / `peptide-prophet.run-peptide-prophet` | PSM validation engine (mutually exclusive). |
 | `protein-prophet.run-protein-prophet` | Protein inference. |
 | `phi-report.run-report` | **Off means no psm.tsv/protein.tsv at all.** |
-| `phi-report.filter` | e.g. `--sequential --picked --prot 0.01`. |
+| `phi-report.psm-fdr`, `ion-fdr`, `pep-fdr`, `prot-fdr` | Philosopher's PSM, peptide ion, peptide and protein FDR, e.g. `0.01`; `1` turns that level's filter off. FragPipe 25.0 passes all four to philosopher filter, `prot-fdr` only when the filter gets a prot.xml (not with `phi-report.dont-use-prot-proph-file=true` while ProteinProphet runs, nor when ProteinProphet is off and no earlier prot.xml exists). Most shipped workflows set all four to `0.01`; `Nonspecific-HLA`, `-HLA-TMT10`, `-HLA-customDB-groupFDR`, `-HLA-phospho`, `-HLA_DIA` and `Nonspecific-peptidome` set `prot-fdr=1`. **A workflow without these keys, such as one saved by 24.1, loads them at 25.0's defaults: `0.01` for PSM, ion and peptide, and `prot-fdr=1`, no protein filter, whatever its `phi-report.filter` says** — add the keys. FragPipe 24.1 has none of these keys and takes the thresholds from `phi-report.filter`. |
+| `phi-report.filter` | Philosopher's other filter flags, e.g. `--sequential --picked`. FragPipe 25.0 ignores `--psm`, `--ion`, `--pep` and `--prot` here, with a warning; 24.1 reads them here, e.g. `--sequential --picked --prot 0.01`. |
 | `phi-report.print-decoys` | Default `false` — decoys are absent from the reports. |
 | `phi-report.pep-level-summary` / `prot-level-summary` | Produce `combined_peptide.tsv` / `combined_protein.tsv`. |
 | `ionquant.run-ionquant` | LFQ/MBR quantification; also writes the `combined_*` matrices. |

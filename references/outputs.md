@@ -82,7 +82,10 @@ For DIA, see [dia-quant-output](#dia-quant-output).
 
 ## Reading the reports correctly
 
-- **They are already FDR-filtered** (1% PSM/peptide/protein by default, per `phi-report.filter`).
+- **They are already FDR-filtered** (1% PSM/peptide/protein in most shipped workflows, per
+  `phi-report.psm-fdr`, `ion-fdr`, `pep-fdr` and `prot-fdr` in FragPipe 25.0, or `phi-report.filter`
+  in 24.1; the nonspecific HLA and peptidome workflows other than `Nonspecific-HLA-glyco` filter no
+  proteins, `prot-fdr=1`, and so does a 24.1 workflow run in 25.0, which lacks the keys).
   Do not re-filter on `Qvalue` unless you have a reason; `Probability`/`Qvalue` are retained for
   inspection, not because filtering is outstanding.
 - **Decoys are already removed** unless `phi-report.print-decoys=true`. `Is Decoy` will be uniformly
