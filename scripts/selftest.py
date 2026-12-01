@@ -1140,11 +1140,11 @@ def test_workflow_tree() -> None:
     check("every removal, addition and value change says why",
           all(isinstance(w, str) and w.strip() for p in ("removed", "added", "changed")
               for w in table[p].values()))
-    check("24.1's fragdia.peptidoforms is 25.0's fragdia.fragment-shift-decoys, its values kept",
-          wt.rename_key(tree, "25.0", "fragdia.peptidoforms") == "fragdia.fragment-shift-decoys"
-          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "false") == "false"
-          and wt.rename_value(tree, "25.0", "fragdia.peptidoforms", "true") == "true"
-          and wt.rename_value(tree, "24.1", "fragdia.peptidoforms", "false") == "false"
+    check("24.1's fragdia.peptidoforms is removed in 25.0, which always uses fragment-shift "
+          "decoys, and a value no map lists is kept",
+          "fragdia.peptidoforms" in table["removed"]
+          and "fragdia.peptidoforms" not in renames
+          and "fragdia.fragment-shift-decoys" not in table["added"]
           and wt.rename_value(tree, "25.0", "fragdia.ms1-tol", "10") == "10")
 
 

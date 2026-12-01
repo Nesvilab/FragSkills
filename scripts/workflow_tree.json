@@ -12,12 +12,11 @@
       "changed": {}
     },
     "25.0": {
-      "validated": "FragPipe develop 35580ce7d (after 25.0-build9, whose workflows still save fragdia.peptidoform-fdr), against 24.1-build61, and fragdia.fragment-shift-decoys against FragPipe 738a8b1c3; re-check at the 25.0 release",
+      "validated": "FragPipe develop 35580ce7d (after 25.0-build9, whose workflows still save fragdia.peptidoform-fdr), against 24.1-build61, and the removal of fragdia.peptidoforms (fragdia.fragment-shift-decoys) against FragPipe 1fd2cf7c0; re-check at the 25.0 release",
       "renames": {
         "fragdia.mbr": "fragdia.two-pass",
         "fragdia.ms1-tol": "fragdia.precursor-tol",
         "fragdia.ms2-tol": "fragdia.fragment-tol",
-        "fragdia.peptidoforms": "fragdia.fragment-shift-decoys",
         "fragloc.cmdline": "ptmprophet-rs.cmdline",
         "fragloc.override-defaults": "ptmprophet-rs.override-defaults",
         "metaproteomics.cmd-line-opts": "fragmeta.cmd-line-opts",
@@ -36,6 +35,7 @@
         "fpop.coadaptr.fpop.fpop_masses": "FPOP coADAPTr panel removed; FPOP-Reporter replaces it",
         "fpop.coadaptr.fpop.run-fpop-coadaptr": "FPOP coADAPTr panel removed; FPOP-Reporter replaces it",
         "fragdia.mbr-global-q": "FragDIA's two-pass library q-value spinner removed; FragDIA's default applies",
+        "fragdia.peptidoforms": "FragDIA always uses fragment-shift decoys, but not on plexDIA channels, so the GUI has no setting for them",
         "fragloc.engine-fragloc": "PTMProphet-rs is the only localization tool, so no engine choice",
         "glycoshepherd.decoy_type": "GlycoShepherd decoy type removed from the Glyco tab",
         "glycoshepherd.glyco_min_fragment_diff": "GlycoShepherd minimum decoy fragment difference removed from the Glyco tab",
