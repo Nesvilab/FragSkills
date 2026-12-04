@@ -27,7 +27,7 @@
         "ptmprophet.run-ptmprophet": "ptmprophet-rs.run-ptmprophet-rs"
       },
       "values": {
-        "fragnovo.model": {"DDA_Orbitrap": "DDA", "DDA_nonenzymatic": "DDA_nonenzymatic_C57", "ddaPASEF": "ddaPASEF_nonenzymatic"}
+        "fragnovo.model": {"DDA_Orbitrap": "DDA", "DDA_nonenzymatic": "Nonspecific_DDA", "ddaPASEF": "Nonspecific_ddaPASEF"}
       },
       "removed": {
         "crystalc.run-crystalc": "Crystal-C removed; MSFragger removes open-search artifacts itself",
