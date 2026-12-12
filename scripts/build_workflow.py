@@ -568,12 +568,17 @@ def evaluate(tree: dict, install: dict, plan: dict, workdir: str) -> dict:
         return result
 
     route = res.route
-    base_path = os.path.join(install.get("workflows_dir") or "", route["workflow"] + ".workflow")
-    if not os.path.isfile(base_path):
+    # the first of the route's names this build ships: a renamed workflow keeps its route
+    names = wt.workflow_names(route)
+    name = next((n for n in names if os.path.isfile(
+        os.path.join(install.get("workflows_dir") or "", n + ".workflow"))), None)
+    if name is None:
         result["state"] = "refused"
-        result["problems"].append("this FragPipe has no %s.workflow in %s"
-                                  % (route["workflow"], install.get("workflows_dir")))
+        result["problems"].append("this FragPipe has no %s in %s"
+                                  % (" or ".join(n + ".workflow" for n in names),
+                                     install.get("workflows_dir")))
         return result
+    base_path = os.path.join(install.get("workflows_dir") or "", name + ".workflow")
     base = read_properties(base_path)
     drift = quant_drift(route, base)
     if drift:
@@ -583,7 +588,7 @@ def evaluate(tree: dict, install: dict, plan: dict, workdir: str) -> dict:
                                   "by hand." % (base_path, drift))
         return result
     data_set = dict(tree["data_type_sets"][route["data"]], name=route["data"])
-    result.update(route=route["workflow"], base_path=base_path, data_types=data_set)
+    result.update(route=name, base_path=base_path, data_types=data_set)
 
     # run-level settings
     settings = tree["_settings"]

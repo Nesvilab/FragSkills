@@ -301,9 +301,9 @@ flag is not always enough:
 - DIA-NN writes them only with DIA-NN before 2.0, and not with PredLib, a library named on the DIA-NN
   panel, or plexDIA. FragPipe hides the box for DIA-NN 2.x. When the conversion runs, it writes both
   files.
-- FragDIA writes none under plexDIA, and FragPipe refuses to start if a DIA file has no experiment.
-  FragDIA writes `msstats_ptm.csv` only with a mod tag and site localization, from `psm.tsv` or from
-  FragDIA itself.
+- FragDIA writes none for a multiplexed DIA search, and FragPipe refuses to start if a DIA file has
+  no experiment. FragDIA writes `msstats_ptm.csv` only with a mod tag and site localization, from
+  `psm.tsv` or from FragDIA itself.
 
 Gotchas:
 

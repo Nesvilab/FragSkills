@@ -949,8 +949,9 @@ def test_workflow_tree() -> None:
     late = ["%s<-%s" % (q["id"], dep) for i, q in enumerate(tree["questions"])
             for dep in q.get("when", {}) if dep not in order[:i]]
     check("a question depends only on earlier questions", not late, ", ".join(late))
-    names = [r["workflow"] for r in tree["routes"]]
-    check("one route per workflow", len(names) == len(set(names)))
+    names = [n for r in tree["routes"] for n in wt.workflow_names(r)]
+    check("one route per workflow, former names included", len(names) == len(set(names)),
+          str(sorted(n for n in set(names) if names.count(n) > 1)))
     bad_values = []
     for r in tree["routes"]:
         for q, want in r["answers"].items():
@@ -1084,6 +1085,13 @@ def test_workflow_tree() -> None:
           "every .d typed DIA, picks DIA-EmpLib for both",
           picks == ["DIA_SpecLib_Quant", "DIA_SpecLib_Quant_diaPASEF", "DIA-EmpLib",
                     "DIA-EmpLib"], str(picks))
+    picks = [wt.workflow_names(wt.resolve(wt.for_version(full, version), dict(
+        dia, quant="SILAC", dia_library="empirical")).route or {"workflow": None})
+        for version in ("24.1", "25.0")]
+    check("SILAC DIA picks DIA_SpecLib_Quant_SILAC3 in 24.1 and MultiplexedDIA-EmpLib in "
+          "25.0, which 25.0-build4 to 17 ship as DIAplex-EmpLib",
+          picks == [["DIA_SpecLib_Quant_SILAC3"], ["MultiplexedDIA-EmpLib", "DIAplex-EmpLib"]],
+          str(picks))
     hla = {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex",
            "search": "nonspecific_hla", "quant": "LFQ", "ptm": "none"}
     res = wt.resolve(tree, hla)
@@ -1424,6 +1432,9 @@ _LFQ_TEXT = ("# Workflow: LFQ-MBR\r\n\r\ndatabase.decoy-tag=rev_\r\n"
              "tmtintegrator.run-tmtintegrator=false\r\n")
 _DIA_TEXT = ("# Workflow: DIA_SpecLib_Quant\r\n\r\ndiann.run-diann=true\r\n"
              "phi-report.remove-contaminants=false\r\ntmtintegrator.run-tmtintegrator=false\r\n")
+_PLEX_TEXT = ("# Workflow: MultiplexedDIA-EmpLib\r\n\r\ndia.run-dia-quant=true\r\n"
+              "fragdia.run-fragdia=true\r\nfragdia.run-plex=true\r\n"
+              "phi-report.remove-contaminants=false\r\ntmtintegrator.run-tmtintegrator=false\r\n")
 _TMT_TEXT = ("# Workflow: TMT10-bridge\r\n\r\nphi-report.remove-contaminants=false\r\n"
              "tmtintegrator.add_Ref=-1\r\ntmtintegrator.channel_num=TMT-10\r\n"
              "tmtintegrator.ref_tag=pool\r\ntmtintegrator.run-tmtintegrator=true\r\n")
@@ -2233,6 +2244,32 @@ def test_builder_flow() -> None:
         rc, out = _quiet(bw.main, argv)
         check("a shipped workflow that does not quantify as its route says is refused (exit 6)",
               rc == bw.EXIT_REFUSED and "quantifies nothing" in out, out[-300:])
+
+        # a workflow renamed within a version keeps its route under either name: 25.0-build4
+        # to 17 ship MultiplexedDIA-EmpLib as DIAplex-EmpLib
+        import workflow_tree as wt
+        silac = {"analysis": "standard", "acquisition": "DIA", "dia_format": "thermo_sciex",
+                 "search": "closed", "quant": "SILAC", "ptm": "none",
+                 "dia_library": "empirical", "fasta": fasta, "remove_contaminants": "no"}
+        got = []
+        for label, ships in (("old", ["DIAplex-EmpLib"]), ("new", ["MultiplexedDIA-EmpLib"]),
+                             ("both", ["DIAplex-EmpLib", "MultiplexedDIA-EmpLib"]),
+                             ("none", [])):
+            inst = _fake_install(os.path.join(tmp, "FragPipe-25.0-" + label), "25.0-build17",
+                                 {n: _PLEX_TEXT.replace("MultiplexedDIA-EmpLib", n)
+                                  for n in ships})
+            res = bw.evaluate(wt.load_tree(), inst, {"answers": silac, "data": [data]},
+                              os.path.join(tmp, "r25_" + label))
+            got.append((res["state"], res.get("route"),
+                        os.path.basename(res.get("base_path") or "")))
+        check("SILAC DIA in 25.0 is built from DIAplex-EmpLib.workflow where the build ships "
+              "only that, and from MultiplexedDIA-EmpLib.workflow where it ships the new name",
+              got[:3] == [(fp.STATE_QUESTIONS, "DIAplex-EmpLib", "DIAplex-EmpLib.workflow")]
+              + [(fp.STATE_QUESTIONS, "MultiplexedDIA-EmpLib",
+                  "MultiplexedDIA-EmpLib.workflow")] * 2, str(got))
+        check("... and refused, naming both files, where it ships neither",
+              got[3][0] == "refused" and "MultiplexedDIA-EmpLib.workflow or "
+              "DIAplex-EmpLib.workflow" in " ".join(res["problems"]), str(res["problems"]))
 
         # an empty or unreadable data folder beside others is away too: the design stays
         w = os.path.join(tmp, "r26")
@@ -3344,14 +3381,15 @@ def test_rebuild_shipped(workflows_dir: str, version: str) -> None:
     tree = wt.load_tree()
     names = sorted(f[:-len(".workflow")] for f in os.listdir(workflows_dir)
                    if f.endswith(".workflow"))
-    routes = {r["workflow"]: r for r in
-              wt.for_version(tree, wt.supported_version(tree, version))["routes"]}
+    view = wt.for_version(tree, wt.supported_version(tree, version))["routes"]
+    routes = {n: r for r in view for n in wt.workflow_names(r)}     # former names too
     check("every shipped workflow has a route", bool(names) and not set(names) - set(routes),
           "no route: %s" % sorted(set(names) - set(routes)) if names
           else "no .workflow file in this folder")
-    if set(routes) - set(names):
+    absent = [r["workflow"] for r in view if not set(wt.workflow_names(r)) & set(names)]
+    if absent:
         print("  NOTE  not in this build, so the builder refuses them here: %s"
-              % ", ".join(sorted(set(routes) - set(names))))
+              % ", ".join(sorted(absent)))
     routed = [n for n in names if n in routes]
     drifted = []
     for n in routed:
@@ -3401,6 +3439,8 @@ def test_rebuild_shipped(workflows_dir: str, version: str) -> None:
                 failures.append("%s: %s %s" % (name, [q["id"] for q in res["open"]],
                                                res["problems"]))
                 continue
+            if res["route"] != name:
+                failures.append("%s is built from %s" % (name, res["route"]))
             if [c["key"] for c in res["changes"]] != ["database.db-path"]:
                 failures.append("%s changes %s" % (name, [c["key"] for c in res["changes"]]))
             with open(path, "r", encoding="utf-8", errors="replace", newline="") as fh:

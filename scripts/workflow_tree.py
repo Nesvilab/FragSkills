@@ -12,6 +12,8 @@ ships, the answers that select it -- a *route*.  This module walks it::
 A route or answer that lists ``versions`` exists only in those FragPipe
 versions (24.1 ships ``DIA_SpecLib_Quant`` and ``DIA_SpecLib_Quant_diaPASEF``,
 25.0 ships ``DIA-EmpLib`` for both), so the tree is walked for one version.
+A route that lists ``formerly`` also gives the names earlier builds of its
+versions ship the workflow under (``workflow_names``).
 
 Questions are visited in file order.  One is *active* when every question
 named in its ``when`` is settled to one of the listed values.  An active
@@ -90,6 +92,12 @@ def for_version(tree: dict, version: str) -> dict:
 
 
 # --- routes -------------------------------------------------------------------
+
+def workflow_names(route: dict) -> List[str]:
+    """The names *route*'s workflow file has, the current one first: 25.0-build4 to 17
+    ship ``MultiplexedDIA-EmpLib`` as ``DIAplex-EmpLib``."""
+    return [route["workflow"]] + list(route.get("formerly", []))
+
 
 def _accepts(route: dict, qid: str, value: str) -> bool:
     want = route["answers"].get(qid)
