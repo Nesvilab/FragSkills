@@ -149,7 +149,7 @@
         "fragdia.run-fragdia": "FragDIA is the default DIA engine",
         "fragnovo.model": "the HLA and peptidome workflows use FragNovo's nonenzymatic models",
         "fragnovo.precursor-mass-tol": "FragNovo precursor tolerance is 20 ppm, not 50",
-        "fragnovo.score-threshold": "FragNovo score threshold is 0.95, not 0.85",
+        "fragnovo.score-threshold": "FragNovo score threshold is 0.90, not 0.85",
         "glycoshepherd.glycodatabase": "the glyco-N workflows list the 144 human N-glycans of Human_N-glycans-Reference-144.glyc, not 142",
         "msbooster.model": "citrullination predicts with Koina's citrullination models, not FragCast",
         "msfragger.digest_max_length": "Nonspecific-HLA is set for HLA class I, length 7 to 15",
